@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+  <!-- 只允许本机回环明文 HTTP：让 App 连 Termux / proot-distro 里跑的本地 MCP 服务。
+       不全局放开明文，release 包对其它域名仍保持 Android 默认的安全策略。 -->
+  <domain-config cleartextTrafficPermitted="true">
+    <domain includeSubdomains="false">127.0.0.1</domain>
+    <domain includeSubdomains="false">localhost</domain>
+  </domain-config>
+</network-security-config>

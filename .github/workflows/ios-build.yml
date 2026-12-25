@@ -1,0 +1,52 @@
+name: iOS Build
+
+on:
+  push:
+    branches: [main, master]
+    # 纯 Android / Termux 桥接提交不触发 iOS IPA 构建
+    paths-ignore:
+      - 'android/**'
+      - 'bridge/**'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install JS dependencies
+        run: npm install
+
+      - name: Install CocoaPods dependencies
+        run: |
+          cd ios
+          pod install --repo-update
+
+      - name: Build unsigned IPA (device, no codesign)
+        run: |
+          xcodebuild \
+            -workspace ios/lmcp.xcworkspace \
+            -scheme lmcp \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            -quiet
+          mkdir -p Payload
+          cp -R "build/Build/Products/Release-iphoneos/lmcp.app" Payload/
+          zip -qry lmcp.ipa Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lmcp-ipa
+          path: lmcp.ipa
+          retention-days: 14
